@@ -2,13 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { ShieldCheck, AlertTriangle, Droplets, ArrowRight } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, Droplets, ArrowRight, BrainCircuit, Activity, ShieldAlert } from 'lucide-react';
+import { checkHealth, getDashboard } from '../lib/mlApi';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [stats, setStats] = useState({ total: 0, safe: 0, unsafe: 0 });
   const [recentAlerts, setRecentAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [mlHealth, setMlHealth] = useState(null);
+  const [mlStations, setMlStations] = useState([]);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -52,6 +55,14 @@ export default function Dashboard() {
         if (alertsData) {
           setRecentAlerts(alertsData);
         }
+
+        // Fetch ML Backend status and station forecasts
+        const [healthRes, dashRes] = await Promise.all([
+          checkHealth().catch(() => null),
+          getDashboard().catch(() => null),
+        ]);
+        if (healthRes) setMlHealth(healthRes);
+        if (dashRes && Array.isArray(dashRes)) setMlStations(dashRes);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
       } finally {
@@ -128,6 +139,93 @@ export default function Dashboard() {
             {loading ? '-' : stats.unsafe}
           </span>
         </div>
+      </div>
+
+      {/* ML Predictive Intelligence Section */}
+      <div className="card p-6 bg-gradient-to-r from-teal-900 via-cyan-900 to-sky-950 text-white shadow-lg overflow-hidden relative">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-start space-x-4">
+            <div className="w-12 h-12 rounded-xl bg-teal-500/20 border border-teal-400/30 flex items-center justify-center text-teal-300 flex-shrink-0">
+              <BrainCircuit size={26} />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h2 className="text-xl font-bold text-white">ML Predictive Engine</h2>
+                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                  mlHealth?.models_loaded 
+                    ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/30'
+                    : 'bg-amber-400/20 text-amber-300 border border-amber-400/30'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+                    mlHealth?.models_loaded ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'
+                  }`} />
+                  {mlHealth?.models_loaded ? 'Models Loaded (Online)' : 'Connecting / Offline'}
+                </span>
+              </div>
+              <p className="text-sm text-cyan-200/80 mt-1 max-w-xl">
+                Dual-model intelligence: Model 1 flags sensor anomalies in real-time via Isolation Forest.
+                Model 2 forecasts 7/14/30-day contamination risk probabilities via Gradient Boosting.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/ml-analytics"
+            className="self-start md:self-center px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-gray-950 font-bold text-sm flex items-center space-x-2 shadow-md hover:shadow-teal-500/20 transition-all flex-shrink-0"
+          >
+            <span>Open ML Analytics</span>
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        {/* Station Risk Snippets & Early Warning Advisory */}
+        {mlStations.length > 0 && (
+          <div className="mt-5 pt-4 border-t border-cyan-800/60">
+            {mlStations.some((s) => s.will_get_bad_in_7d || s.will_get_bad_in_14d || !s.is_safe) && (
+              <div className="mb-3 p-3 bg-amber-500/20 border border-amber-400/40 rounded-xl text-xs flex items-start space-x-2.5">
+                <AlertTriangle size={18} className="text-amber-300 flex-shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold text-amber-200 uppercase tracking-wide">Early Warning & Water Saving Advisory: </span>
+                  <span className="text-cyan-100">
+                    ML Model 2 forecasts water quality degradation within 7–14 days for active monitoring points. 
+                    <strong> Action Required:</strong> Begin storing and rationing clean water today in backup tanks for future use.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="text-xs uppercase tracking-wider font-semibold text-cyan-300/80 mb-2 flex items-center justify-between">
+              <span>Live Station Safety & Contamination Forecasts</span>
+              <span className="text-[11px] text-cyan-400/70 lowercase font-normal">updated from dual ML models</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {mlStations.slice(0, 3).map((st) => (
+                <div key={st.station} className="bg-white/10 backdrop-blur-sm rounded-lg p-3 border border-white/10">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-sm text-white truncate">{st.station}</span>
+                    <span className={`text-[11px] px-2 py-0.5 rounded font-bold uppercase tracking-wider ${
+                      st.is_safe 
+                        ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/30' 
+                        : 'bg-rose-500/30 text-rose-200 border border-rose-400/30'
+                    }`}>
+                      {st.is_safe ? 'Safe' : 'Unsafe'}
+                    </span>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-between text-xs text-cyan-200">
+                    <span>7-Day Risk: <strong>{st.risk_7d != null ? `${Math.round(st.risk_7d * 100)}%` : '—'}</strong></span>
+                    <span>14-Day: <strong>{st.risk_14d != null ? `${Math.round(st.risk_14d * 100)}%` : '—'}</strong></span>
+                  </div>
+
+                  {(st.will_get_bad_in_7d || st.will_get_bad_in_14d) && (
+                    <div className="mt-2 text-[11px] text-amber-300 font-medium">
+                      ⚠️ {st.will_get_bad_in_7d ? 'Degrades in 7 days' : 'Degrades in 14 days'} (Start saving water)
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Recent Alerts Section */}
