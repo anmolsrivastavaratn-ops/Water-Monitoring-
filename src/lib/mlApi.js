@@ -6,8 +6,9 @@
  * keeps working normally.
  */
 
-const ML_API_BASE =
-  import.meta.env.VITE_ML_API_URL || 'http://localhost:8000';
+const ML_API_BASE = (
+  import.meta.env.VITE_ML_API_URL || 'http://localhost:8000'
+).replace(/\/+$/, '');
 
 // ── Helpers ──────────────────────────────────────────────────────────
 
