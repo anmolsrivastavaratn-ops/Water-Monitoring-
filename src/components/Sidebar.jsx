@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Droplets, Bell, FileText, Settings, Droplet } from 'lucide-react';
+import { LayoutDashboard, Droplets, Bell, FileText, Settings, Droplet, BrainCircuit } from 'lucide-react';
 
 export default function Sidebar() {
   const navItems = [
     { to: '/', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/devices', label: 'Devices', icon: Droplets },
+    { to: '/ml-analytics', label: 'ML Analytics', icon: BrainCircuit },
     { to: '/alerts', label: 'Alerts', icon: Bell },
     { to: '/reports', label: 'Reports', icon: FileText },
     { to: '/settings', label: 'Settings', icon: Settings },

@@ -10,6 +10,7 @@ import DeviceDetail from './pages/DeviceDetail';
 import Alerts from './pages/Alerts';
 import Reports from './pages/Reports';
 import Login from './pages/Login';
+import MLAnalytics from './pages/MLAnalytics';
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
             <Route path="/devices" element={<DeviceList />} />
             <Route path="/devices/add" element={<AddDevice />} />
             <Route path="/devices/:id" element={<DeviceDetail />} />
+            <Route path="/ml-analytics" element={<MLAnalytics />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/reports" element={<Reports />} />
             {/* Settings placeholder route */}
